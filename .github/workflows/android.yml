@@ -8,6 +8,9 @@ on:
       - .github/workflows/android.yml
 permissions:
   contents: read
+concurrency:
+  group: taman-android-release
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -15,8 +18,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build Android APK
         shell: bash
+        env:
+          TAMAN_SIGNING_KEY_B64: ${{ secrets.TAMAN_SIGNING_KEY_B64 }}
+          TAMAN_SIGNING_PASSWORD: ${{ secrets.TAMAN_SIGNING_PASSWORD }}
         run: |
           set -euo pipefail
+          if [[ -z "$TAMAN_SIGNING_KEY_B64" || -z "$TAMAN_SIGNING_PASSWORD" ]]; then
+            echo "::error::Siapkan kunci permanen dahulu dengan bash android/setup-signing.sh"
+            exit 1
+          fi
+          VERSION_CODE=$((GITHUB_RUN_NUMBER + 100))
+          VERSION_NAME="1.0.$GITHUB_RUN_NUMBER"
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           BT="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           PLATFORM="$(find "$SDK/platforms" -mindepth 2 -maxdepth 2 -name android.jar | sort -V | tail -1)"
@@ -26,7 +38,7 @@ jobs:
           cp index.html build/assets/index.html
           cat > build/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-              package="id.tamanbermain.app" android:versionCode="1" android:versionName="1.0">
+              package="id.tamanbermain.app" android:versionCode="__VERSION_CODE__" android:versionName="__VERSION_NAME__">
             <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34"/>
             <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
             <application android:label="Taman Bermain" android:icon="@drawable/ic_launcher"
@@ -42,6 +54,7 @@ jobs:
             </application>
           </manifest>
           EOF
+          sed -i "s/__VERSION_CODE__/$VERSION_CODE/g; s/__VERSION_NAME__/$VERSION_NAME/g" build/AndroidManifest.xml
           cat > build/res/drawable/ic_launcher.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
             <path android:fillColor="#C6EDF7" android:pathData="M0,0h108v108h-108z"/>
@@ -195,9 +208,14 @@ jobs:
           "$BT/d8" --min-api 23 --lib "$PLATFORM" --output build/dex $(find build/classes -name '*.class')
           zip -j build/unsigned.apk build/dex/classes.dex
           "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
-          keytool -genkeypair -keystore build/test-key.jks -storepass android -keypass android -alias taman-test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Taman Bermain Test"
-          "$BT/apksigner" sign --ks build/test-key.jks --ks-pass pass:android --key-pass pass:android --out build/artifact/Taman_Bermain.apk build/aligned.apk
-          "$BT/apksigner" verify --verbose build/artifact/Taman_Bermain.apk
+          KEYSTORE="$(mktemp "$RUNNER_TEMP/taman-signing-XXXXXXXX.p12")"
+          trap 'rm -f "$KEYSTORE"' EXIT
+          chmod 600 "$KEYSTORE"
+          printf "%s" "$TAMAN_SIGNING_KEY_B64" | base64 --decode > "$KEYSTORE"
+          unset TAMAN_SIGNING_KEY_B64
+          "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias taman-release --ks-pass env:TAMAN_SIGNING_PASSWORD --key-pass env:TAMAN_SIGNING_PASSWORD --out build/artifact/Taman_Bermain.apk build/aligned.apk
+          unset TAMAN_SIGNING_PASSWORD
+          "$BT/apksigner" verify --verbose --print-certs build/artifact/Taman_Bermain.apk
           "$BT/aapt" dump badging build/artifact/Taman_Bermain.apk | head -15
           unzip -t build/artifact/Taman_Bermain.apk
       - uses: actions/upload-artifact@v4
