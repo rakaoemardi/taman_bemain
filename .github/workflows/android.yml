@@ -1,0 +1,207 @@
+name: Build Taman Bermain APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - .github/workflows/android.yml
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          BT="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          PLATFORM="$(find "$SDK/platforms" -mindepth 2 -maxdepth 2 -name android.jar | sort -V | tail -1)"
+          test -x "$BT/aapt2"
+          test -f "$PLATFORM"
+          mkdir -p build/assets build/res/drawable build/src/id/tamanbermain/app build/classes build/dex build/artifact
+          cp index.html build/assets/index.html
+          cat > build/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="id.tamanbermain.app" android:versionCode="1" android:versionName="1.0">
+            <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34"/>
+            <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
+            <application android:label="Taman Bermain" android:icon="@drawable/ic_launcher"
+                android:allowBackup="false" android:usesCleartextTraffic="false"
+                android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true"
+                  android:configChanges="keyboardHidden|orientation|screenSize">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > build/res/drawable/ic_launcher.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#C6EDF7" android:pathData="M0,0h108v108h-108z"/>
+            <path android:fillColor="#8FCB70" android:pathData="M0,70Q54,40 108,70V108H0Z"/>
+            <path android:fillColor="#FFCE53" android:pathData="M79,13a13,13 0,1 0,0 26a13,13 0,1 0,0 -26"/>
+            <path android:fillColor="#F77E9D" android:pathData="M25,37L54,17L83,37V82H25Z"/>
+            <path android:fillColor="#5C69B7" android:pathData="M17,39L54,12L91,39L83,46L54,26L25,46Z"/>
+            <path android:fillColor="#FFF1C2" android:pathData="M32,48h16v15h-16zM60,48h16v15h-16z"/>
+            <path android:fillColor="#6C4691" android:pathData="M47,65h14v17h-14z"/>
+          </vector>
+          EOF
+          cat > build/src/id/tamanbermain/app/MainActivity.java <<'EOF'
+          package id.tamanbermain.app;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.*;
+          import android.speech.tts.*;
+          import java.util.Locale;
+          import java.util.Set;
+          import org.json.JSONObject;
+
+          public class MainActivity extends Activity {
+              private WebView view;
+              private TextToSpeech tts;
+              private boolean ready;
+              private String pendingText, pendingId;
+              private float pendingRate, pendingPitch;
+              private final String game = "file:///android_asset/index.html";
+
+              @Override public void onCreate(Bundle saved) {
+                  super.onCreate(saved);
+                  view = new WebView(this);
+                  setContentView(view);
+                  WebSettings settings = view.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setAllowFileAccess(false);
+                  settings.setAllowContentAccess(false);
+                  settings.setMediaPlaybackRequiresUserGesture(true);
+                  view.setWebViewClient(new WebViewClient(){
+                      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                          return !game.equals(r.getUrl().toString());
+                      }
+                  });
+                  view.addJavascriptInterface(new Narrator(), "TamanNarrator");
+                  tts = new TextToSpeech(this, status -> runOnUiThread(() -> {
+                      if (status == TextToSpeech.SUCCESS) {
+                          Locale language = new Locale("id", "ID");
+                          int result = tts.setLanguage(language);
+                          if (result >= TextToSpeech.LANG_AVAILABLE) {
+                              Set<Voice> voices = tts.getVoices();
+                              if (voices != null) for (Voice voice : voices) {
+                                  if ("id".equals(voice.getLocale().getLanguage()) && !voice.isNetworkConnectionRequired()
+                                          && !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) {
+                                      tts.setVoice(voice); break;
+                                  }
+                              }
+                          }
+                          tts.setOnUtteranceProgressListener(new UtteranceProgressListener(){
+                              @Override public void onStart(String id) {}
+                              @Override public void onDone(String id) { finishSpeech(id, true); }
+                              @Override public void onError(String id) { finishSpeech(id, false); }
+                          });
+                          ready = result >= TextToSpeech.LANG_AVAILABLE;
+                      }
+                      if (pendingId != null) {
+                          String id = pendingId, text = pendingText; pendingId = null;
+                          speakNow(text, id, pendingRate, pendingPitch);
+                      }
+                  }));
+                  view.loadUrl(game);
+              }
+              private void finishSpeech(String id, boolean ok) {
+                  runOnUiThread(() -> {
+                      if (view != null) view.evaluateJavascript("window.__tamanSpeechEnd && window.__tamanSpeechEnd(" + JSONObject.quote(id) + "," + ok + ")", null);
+                  });
+              }
+              private void speakNow(String text, String id, float rate, float pitch) {
+                  if (!ready) { finishSpeech(id, false); return; }
+                  tts.setSpeechRate(rate);
+                  tts.setPitch(pitch);
+                  if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.ERROR)
+                      finishSpeech(id, false);
+              }
+              private class Narrator {
+                  @JavascriptInterface public void speak(String text, String id, float rate, float pitch) {
+                      runOnUiThread(() -> {
+                          if (!ready) {
+                              pendingText = text; pendingId = id; pendingRate = rate; pendingPitch = pitch;
+                              view.postDelayed(() -> {
+                                  if (id.equals(pendingId)) { pendingId = null; finishSpeech(id, false); }
+                              }, 3000);
+                          } else speakNow(text, id, rate, pitch);
+                      });
+                  }
+                  @JavascriptInterface public void cancel() {
+                      runOnUiThread(() -> { pendingId = null; if (tts != null) tts.stop(); });
+                  }
+              }
+              @Override protected void onPause() {
+                  if (tts != null) tts.stop();
+                  pendingId = null;
+                  if (view != null) view.onPause();
+                  super.onPause();
+              }
+              @Override protected void onResume() { super.onResume(); if (view != null) view.onResume(); }
+              @Override public void onBackPressed() {
+                  if (view != null) view.evaluateJavascript("document.getElementById('game').classList.contains('hidden') ? 'exit' : (home(), 'home')", result -> {
+                      if ("\"exit\"".equals(result)) finish();
+                  });
+                  else super.onBackPressed();
+              }
+              @Override protected void onDestroy() {
+                  if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
+                  if (view != null) { view.removeJavascriptInterface("TamanNarrator"); view.destroy(); view = null; }
+                  super.onDestroy();
+              }
+          }
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('build/assets/index.html')
+          s = p.read_text()
+          bridge = r'''<script>
+          (() => {
+            if (!window.TamanNarrator) return;
+            let serial=0, pending=null;
+            window.__tamanSpeechEnd=(id,ok)=>{
+              if(!pending || pending.id!==id)return;
+              const u=pending.u;pending=null;
+              const cb=ok?u.onend:u.onerror;if(cb)cb();
+            };
+            const synth={
+              getVoices:()=>[{lang:'id-ID',name:'Android'}],
+              cancel:()=>{pending=null;TamanNarrator.cancel()},
+              speak:u=>{
+                const id=String(++serial);pending={id,u};
+                TamanNarrator.speak(u.text,id,u.rate||1,u.pitch||1);
+              }
+            };
+            Object.defineProperty(window,'speechSynthesis',{value:synth,configurable:true});
+            window.SpeechSynthesisUtterance=function(text){this.text=text;this.rate=1;this.pitch=1;this.lang='id-ID'};
+          })();
+          </script>'''
+          assert '</head>' in s
+          p.write_text(s.replace('</head>',bridge+'</head>',1))
+          PY
+          "$BT/aapt2" compile --dir build/res -o build/resources.zip
+          "$BT/aapt2" link -o build/unsigned.apk -I "$PLATFORM" --manifest build/AndroidManifest.xml -A build/assets build/resources.zip
+          javac -source 8 -target 8 -classpath "$PLATFORM" -d build/classes build/src/id/tamanbermain/app/MainActivity.java
+          "$BT/d8" --min-api 23 --lib "$PLATFORM" --output build/dex $(find build/classes -name '*.class')
+          zip -j build/unsigned.apk build/dex/classes.dex
+          "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
+          keytool -genkeypair -keystore build/test-key.jks -storepass android -keypass android -alias taman-test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Taman Bermain Test"
+          "$BT/apksigner" sign --ks build/test-key.jks --ks-pass pass:android --key-pass pass:android --out build/artifact/Taman_Bermain.apk build/aligned.apk
+          "$BT/apksigner" verify --verbose build/artifact/Taman_Bermain.apk
+          "$BT/aapt" dump badging build/artifact/Taman_Bermain.apk | head -15
+          unzip -t build/artifact/Taman_Bermain.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Taman_Bermain_APK
+          path: build/artifact/Taman_Bermain.apk
+          if-no-files-found: error
