@@ -95,7 +95,7 @@ jobs:
                               Set<Voice> voices = tts.getVoices();
                               if (voices != null) for (Voice voice : voices) {
                                   if ("id".equals(voice.getLocale().getLanguage()) && !voice.isNetworkConnectionRequired()
-                                          && !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) {
+                                          && (voice.getFeatures() == null || !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))) {
                                       tts.setVoice(voice); break;
                                   }
                               }
@@ -149,7 +149,7 @@ jobs:
               }
               @Override protected void onResume() { super.onResume(); if (view != null) view.onResume(); }
               @Override public void onBackPressed() {
-                  if (view != null) view.evaluateJavascript("document.getElementById('game').classList.contains('hidden') ? 'exit' : (home(), 'home')", result -> {
+                  if (view != null) view.evaluateJavascript("document.getElementById('game').classList.contains('hidden') ? 'exit' : (showHome(), 'home')", result -> {
                       if ("\"exit\"".equals(result)) finish();
                   });
                   else super.onBackPressed();
