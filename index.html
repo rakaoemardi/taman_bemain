@@ -205,6 +205,36 @@
 @media(max-width:700px){.music-btn{min-width:43px;width:43px;padding:0}.music-label{display:none}}
 @media(max-width:430px){.topbar{gap:5px}.brand{font-size:17px;gap:5px;letter-spacing:-.5px}.leafmark{width:31px;height:34px;font-size:20px;border-radius:12px}.righttools{gap:5px}.righttools .iconbtn{width:36px;min-width:36px;height:38px;font-size:20px;border-radius:13px}.starcount{font-size:15px;padding:8px 7px;gap:3px}.music-note{font-size:24px}}
 @media(max-width:350px){.brand{font-size:15px}.leafmark{width:26px;height:30px;font-size:17px}.righttools .iconbtn{width:33px;min-width:33px}.starcount{font-size:14px;padding:7px 6px}}
+
+/* Ukuran buah responsif: 10 buah dan 10 bayangan, tanpa keluar dari kotak. */
+@media (max-width:700px){
+  .fruit-board{--fruit-icon:clamp(30px,calc(16.3vw - 12px),68px);padding-inline:5px;min-width:0}
+  .fruit-board .stage.match-stage{padding:5px 3px;gap:5px;min-width:0;width:100%;max-width:100%}
+  .fruit-board .fruit-tray,.fruit-board .ten-fruits{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .fruit-board .ten-fruits{padding-inline:5px}
+  .fruit-board .stage.match-stage .drag-piece,.fruit-board .ten-fruits .drop-target{min-width:0;padding-inline:1px;border-width:2px;gap:2px}
+  .fruit-board .stage.match-stage .drag-piece{height:auto;min-height:52px;aspect-ratio:1;padding-block:3px;overflow:hidden}
+  .fruit-board .ten-fruits .drop-target{min-height:72px;height:auto;padding-block:4px;overflow:hidden;justify-content:center}
+  .fruit-board .fruit-piece,.fruit-board .fruit-silhouette{font-size:var(--fruit-icon);line-height:1;flex-shrink:0;max-width:100%;text-align:center}
+  .fruit-board .fruit-label{font-size:clamp(9px,2.6vw,13px);max-width:100%;overflow-wrap:anywhere;line-height:1.05}
+  .fruit-board .match-guide{font-size:12px}
+}
+@media (orientation:landscape) and (max-height:520px) and (min-width:540px){
+  .game:has(.fruit-board:not(.hidden)){padding:7px 0;gap:6px}
+  .fruit-board:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:12px;padding:8px;min-width:0}
+  .fruit-board .prompt,.fruit-board .feedback{grid-column:1/-1}
+  .fruit-board .prompt h1{font-size:22px}
+  .fruit-board .stage.match-stage{grid-column:1;margin:5px 0;min-width:0;padding:5px 3px;gap:5px;width:100%;max-width:100%}
+  .fruit-board .ten-fruits{grid-column:2;margin:5px 0;min-width:0;padding:5px}
+  .fruit-board .fruit-tray,.fruit-board .ten-fruits{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .fruit-board .stage.match-stage .drag-piece,.fruit-board .ten-fruits .drop-target{min-width:0;padding:2px 1px;border-width:2px;gap:2px;overflow:hidden}
+  .fruit-board .stage.match-stage .drag-piece{min-height:48px;height:auto;aspect-ratio:1.03}
+  .fruit-board .ten-fruits .drop-target{min-height:68px;height:auto}
+  .fruit-board .fruit-piece,.fruit-board .fruit-silhouette{font-size:min(var(--fruit-icon,40px),60px);line-height:1;max-width:100%;flex-shrink:0}
+  .fruit-board .fruit-label{font-size:10px;line-height:1.05;max-width:100%;overflow-wrap:anywhere}
+  .fruit-board .match-guide{font-size:11px}
+  .fruit-board .feedback{min-height:28px;margin-top:3px;font-size:15px}
+}
 </style></head>
 <body>
 <div class="landscape" aria-hidden="true"><div class="sun"></div><div class="cloud"></div><div class="cloud c2"></div><div class="hill"></div><div class="hill two"></div><div class="hill three"></div><div class="scenery left">🌳🌷</div><div class="scenery right">🌻🌳</div><div class="flowers">🌼 🌷 🌼</div></div>
@@ -458,6 +488,15 @@ function dropFruit(target,fruit,piece){
     },750);
   }else{say('Pintar! '+fruit.name+' cocok!')}
 }
+function syncFruitSize(){
+  const board=$('board');
+  if(!board.classList.contains('fruit-board')||board.classList.contains('hidden'))return;
+  const nodes=[...board.querySelectorAll('.fruit-tray .drag-piece,.ten-fruits .drop-target')];
+  if(!nodes.length)return;
+  const available=Math.min(...nodes.map(el=>{const css=getComputedStyle(el);return el.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)}));
+  if(available>0) board.style.setProperty('--fruit-icon',Math.min(70,Math.max(22,Math.floor(available*.77)))+'px');
+}
+window.addEventListener('resize',()=>{if(mode==='match')requestAnimationFrame(syncFruitSize)});
 function renderMatch(q,stage){
   matchedFruits=new Set();updateMatchProgress();
   $('board').classList.add('fruit-board');
@@ -485,7 +524,7 @@ function renderMatch(q,stage){
     }
     piece.addEventListener('pointerdown',e=>{
       if(answered||dragState||matchedFruits.has(fruit.id)||(e.pointerType==='mouse'&&e.button!==0))return;
-      e.preventDefault();const ghost=block.cloneNode(true);ghost.classList.add('drag-ghost');ghost.setAttribute('aria-hidden','true');document.body.append(ghost);
+      e.preventDefault();const ghost=block.cloneNode(true);ghost.classList.add('drag-ghost');ghost.style.fontSize=getComputedStyle(block).fontSize;ghost.setAttribute('aria-hidden','true');document.body.append(ghost);
       dragState={id:e.pointerId,piece,ghost,hover:null,startX:e.clientX,startY:e.clientY};piece.classList.add('dragging');
       try{piece.setPointerCapture(e.pointerId)}catch{}move(e);
     });
@@ -498,6 +537,7 @@ function renderMatch(q,stage){
     piece.addEventListener('pointercancel',()=>{if(dragState?.piece===piece)clearDrag()});
     piece.addEventListener('lostpointercapture',()=>{if(dragState?.piece===piece)clearDrag()});
   }
+  syncFruitSize();
 }
 function choose(b,opt,q){if(answered)return;stopAnimal();document.querySelectorAll('.answer').forEach(x=>x.classList.remove('wrong'));if(opt.id!==q.correct.id){b.classList.add('wrong');const message=mode==='path'?(opt.blocked?'Jalan terhalang, coba jalur lain!':'Tujuannya berbeda, coba lagi!'):'Tidak apa-apa, coba lagi!';$('feedback').textContent='🌱 '+message;say(message);return}answered=true;stars++;remember('kc-stars',String(stars));$('stars').textContent=stars;b.classList.add('correct');document.querySelectorAll('.answer').forEach(x=>x.disabled=true);$('feedback').textContent='⭐ Pintar! Benar!';$('next').textContent=index===4?'Selesai':'Lanjut';$('next').classList.remove('hidden');document.querySelector('.step.current')?.classList.replace('current','done');tone();say(mode==='path'?'Pintar! '+q.puzzle.animalName+' sampai ke '+q.puzzle.goalName+'!':'Pintar! '+(mode==='count'?numberWords[Number(q.correct.id)]+' '+q.animal.name:q.correct.name)+'. Benar!')}
 $('next').onclick=()=>{if(mode==='match'||!answered)return;if(index<4){index++;render()}else{stopAnimal();$('board').classList.add('hidden');$('result').classList.remove('hidden');tone();say('Hebat sekali! Kamu mendapatkan lima bintang!')}};$('back').onclick=showHome;$('resultHome').onclick=showHome;$('replay').onclick=()=>start(mode);$('sound').onclick=()=>{sound=!sound;remember('kc-sound',sound?'on':'off');refreshSound();if(!sound){speechSerial++;clearTimeout(duckTimer);duckMusic(false);stopAnimal();if('speechSynthesis'in window)speechSynthesis.cancel();}if(sound)say('Ayo bermain!')};$('speak').onclick=()=>{stopAnimal();const q=questions[index], spoken=(mode==='path'||mode==='match')?q.prompt:q.speech;if(!sound){sound=true;remember('kc-sound','on');refreshSound();}say(spoken)};document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(b.dataset.mode));$('stars').textContent=stars;refreshSound();refreshMusic();
