@@ -6,6 +6,8 @@ on:
     paths:
       - index.html
       - .github/workflows/android.yml
+      - android/UpdateChecker.java
+      - android/UpdateRelease.java
 permissions:
   contents: read
 concurrency:
@@ -40,6 +42,7 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="id.tamanbermain.app" android:versionCode="__VERSION_CODE__" android:versionName="__VERSION_NAME__">
             <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34"/>
+            <uses-permission android:name="android.permission.INTERNET"/>
             <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
             <application android:label="Taman Bermain" android:icon="@drawable/ic_launcher"
                 android:allowBackup="false" android:usesCleartextTraffic="false"
@@ -78,6 +81,7 @@ jobs:
 
           public class MainActivity extends Activity {
               private WebView view;
+              private UpdateChecker updateChecker;
               private TextToSpeech tts;
               private boolean ready;
               private String pendingText, pendingId;
@@ -125,6 +129,7 @@ jobs:
                           speakNow(text, id, pendingRate, pendingPitch);
                       }
                   }));
+                  updateChecker = new UpdateChecker(this);
                   view.loadUrl(game);
               }
               private void finishSpeech(String id, boolean ok) {
@@ -155,12 +160,17 @@ jobs:
                   }
               }
               @Override protected void onPause() {
+                  if (updateChecker != null) updateChecker.onPause();
                   if (tts != null) tts.stop();
                   pendingId = null;
                   if (view != null) view.onPause();
                   super.onPause();
               }
-              @Override protected void onResume() { super.onResume(); if (view != null) view.onResume(); }
+              @Override protected void onResume() {
+                  super.onResume();
+                  if (view != null) view.onResume();
+                  if (updateChecker != null) updateChecker.onResume();
+              }
               @Override public void onBackPressed() {
                   if (view != null) view.evaluateJavascript("document.getElementById('game').classList.contains('hidden') ? 'exit' : (showHome(), 'home')", result -> {
                       if ("\"exit\"".equals(result)) finish();
@@ -168,6 +178,7 @@ jobs:
                   else super.onBackPressed();
               }
               @Override protected void onDestroy() {
+                  if (updateChecker != null) updateChecker.onDestroy();
                   if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
                   if (view != null) { view.removeJavascriptInterface("TamanNarrator"); view.destroy(); view = null; }
                   super.onDestroy();
@@ -204,7 +215,8 @@ jobs:
           PY
           "$BT/aapt2" compile --dir build/res -o build/resources.zip
           "$BT/aapt2" link -o build/unsigned.apk -I "$PLATFORM" --manifest build/AndroidManifest.xml -A build/assets build/resources.zip
-          javac -source 8 -target 8 -classpath "$PLATFORM" -d build/classes build/src/id/tamanbermain/app/MainActivity.java
+          cp android/UpdateChecker.java android/UpdateRelease.java build/src/id/tamanbermain/app/
+          javac -source 8 -target 8 -classpath "$PLATFORM" -d build/classes $(find build/src -name '*.java')
           "$BT/d8" --min-api 23 --lib "$PLATFORM" --output build/dex $(find build/classes -name '*.class')
           zip -j build/unsigned.apk build/dex/classes.dex
           "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
@@ -223,3 +235,36 @@ jobs:
           name: Taman_Bermain_APK
           path: build/artifact/Taman_Bermain.apk
           if-no-files-found: error
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Taman_Bermain_APK
+          path: release
+      - name: Publish signed APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="android-v1.0.$GITHUB_RUN_NUMBER"
+          test -s release/Taman_Bermain.apk
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG sudah tersedia; tidak mengganti APK."
+            exit 0
+          fi
+          LATEST="true"
+          CURRENT="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq '.tagName' 2>/dev/null || true)"
+          if [[ "$CURRENT" =~ ^android-v1\.0\.([0-9]+)$ ]]; then
+            if (( 10#${BASH_REMATCH[1]} >= GITHUB_RUN_NUMBER )); then LATEST="false"; fi
+          fi
+          gh release create "$TAG" release/Taman_Bermain.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Taman Bermain 1.0.$GITHUB_RUN_NUMBER" \
+            --notes "APK Android dengan tanda tangan permanen. Version code: $((GITHUB_RUN_NUMBER + 100))." \
+            --latest="$LATEST"
