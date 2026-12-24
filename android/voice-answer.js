@@ -9,7 +9,10 @@
     shape: {
       rectangle:["persegi panjang","kotak panjang","segi empat panjang","segiempat panjang","rectangle"],
       circle:["lingkaran","bulat","bundar","circle"], square:["persegi","bujur sangkar","kotak","segi empat","segiempat","square"],
-      triangle:["segitiga","segi tiga","triangle"], star:["bintang","star"]
+      triangle:["segitiga","segi tiga","triangle"], star:["bintang","star"],
+      oval:["oval","lonjong","elips","ellipse"], diamond:["belah ketupat","ketupat","wajik","diamond","rhombus"],
+      heart:["hati","love","heart"], pentagon:["segi lima","segilima","pentagon"],
+      hexagon:["segi enam","segienam","heksagon","hexagon"]
     },
     count: {"1":["1","satu","one"],"2":["2","dua","two"],"3":["3","tiga","three"],"4":["4","empat","four"],"5":["5","lima","five"],"0":["0","nol"],"6":["6","enam"],"7":["7","tujuh"],"8":["8","delapan"],"9":["9","sembilan"],"10":["10","sepuluh"]}
   };
@@ -60,7 +63,7 @@
     if(musicAudio)musicAudio.pause();
     token=String(++serial);captured={mode,index,q:questions[index]};
     status.textContent="Siapkan mikrofon…";update();
-    timer=setTimeout(()=>{end();status.textContent="Belum terdengar jelas. Coba lagi."},45000);
+    timer=setTimeout(()=>{end();status.textContent="Belum terdengar jelas. Coba lagi."},90000);
     try{TamanVoice.start(token)}catch{end();status.textContent="Mikrofon belum tersedia."}
   }
   btn.addEventListener("click",begin);

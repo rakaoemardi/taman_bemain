@@ -10,6 +10,8 @@ on:
       - android/UpdateRelease.java
       - android/VoiceAnswerRecognizer.java
       - android/voice-answer.js
+      - android/VoiceCaptureWindow.java
+      - android/offline-voice/**
 permissions:
   contents: read
 concurrency:
@@ -20,6 +22,17 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Test game rules and speech capture
+        shell: bash
+        run: |
+          node tests/test-game.cjs "$GITHUB_WORKSPACE"
+          mkdir -p build/test-classes
+          javac -d build/test-classes android/VoiceCaptureWindow.java tests/VoiceCaptureWindowTest.java
+          java -cp build/test-classes id.tamanbermain.app.VoiceCaptureWindowTest
+      - name: Build bundled offline Indonesian speech engine
+        shell: bash
+        run: |
+          bash android/offline-voice/prepare.sh
       - name: Build Android APK
         shell: bash
         env:
@@ -40,6 +53,8 @@ jobs:
           test -f "$PLATFORM"
           mkdir -p build/assets build/res/drawable build/src/id/tamanbermain/app build/classes build/dex build/artifact
           cp index.html build/assets/index.html
+          cp -r offline-build/assets/offline-model build/assets/
+          test -s build/assets/offline-model/ggml-tiny-q5_1.bin
           cat > build/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="id.tamanbermain.app" android:versionCode="__VERSION_CODE__" android:versionName="__VERSION_NAME__">
@@ -48,10 +63,9 @@ jobs:
             <uses-permission android:name="android.permission.RECORD_AUDIO"/>
             <queries>
               <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
-              <intent><action android:name="android.speech.RecognitionService"/></intent>
             </queries>
             <application android:label="Taman Bermain" android:icon="@drawable/ic_launcher"
-                android:allowBackup="false" android:usesCleartextTraffic="false"
+                android:allowBackup="false" android:usesCleartextTraffic="false" android:extractNativeLibs="true"
                 android:theme="@android:style/Theme.Material.Light.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true"
                   android:configChanges="keyboardHidden|orientation|screenSize">
@@ -233,11 +247,12 @@ jobs:
           PY
           "$BT/aapt2" compile --dir build/res -o build/resources.zip
           "$BT/aapt2" link -o build/unsigned.apk -I "$PLATFORM" --manifest build/AndroidManifest.xml -A build/assets build/resources.zip
-          cp android/UpdateChecker.java android/UpdateRelease.java android/VoiceAnswerRecognizer.java build/src/id/tamanbermain/app/
+          cp android/UpdateChecker.java android/UpdateRelease.java android/VoiceAnswerRecognizer.java android/VoiceCaptureWindow.java build/src/id/tamanbermain/app/
           javac -source 8 -target 8 -classpath "$PLATFORM" -d build/classes $(find build/src -name '*.java')
           "$BT/d8" --min-api 23 --lib "$PLATFORM" --output build/dex $(find build/classes -name '*.class')
           zip -j build/unsigned.apk build/dex/classes.dex
-          "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
+          (cd offline-build && zip -0 -r "$GITHUB_WORKSPACE/build/unsigned.apk" lib)
+          "$BT/zipalign" -P 16 -f 4 build/unsigned.apk build/aligned.apk
           KEYSTORE="$(mktemp "$RUNNER_TEMP/taman-signing-XXXXXXXX.p12")"
           trap 'rm -f "$KEYSTORE"' EXIT
           chmod 600 "$KEYSTORE"
@@ -245,9 +260,22 @@ jobs:
           unset TAMAN_SIGNING_KEY_B64
           "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias taman-release --ks-pass env:TAMAN_SIGNING_PASSWORD --key-pass env:TAMAN_SIGNING_PASSWORD --out build/artifact/Taman_Bermain.apk build/aligned.apk
           unset TAMAN_SIGNING_PASSWORD
-          "$BT/apksigner" verify --verbose --print-certs build/artifact/Taman_Bermain.apk
-          "$BT/aapt" dump badging build/artifact/Taman_Bermain.apk | head -15
+          # Verify the public certificate matches the already-installed release.
+          "$BT/apksigner" verify --verbose --print-certs build/artifact/Taman_Bermain.apk | tee build/signer.txt
+          SIGNER_SHA="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' build/signer.txt | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          [[ "$SIGNER_SHA" == "caa653a84b30d31746e8cb3d0ebd0beef84967ccce365a8519d2145b42ada863" ]] || { echo "::error::Permanent signing certificate differs from v1.0.10"; exit 1; }
+          (( VERSION_CODE > 110 )) || { echo "::error::Version code must exceed 110"; exit 1; }
+          "$BT/aapt" dump badging build/artifact/Taman_Bermain.apk > build/badging.txt
+          sed -n '1,15p' build/badging.txt
+          grep -F "package: name='id.tamanbermain.app' versionCode='$VERSION_CODE'" build/badging.txt
           unzip -t build/artifact/Taman_Bermain.apk
+          python3 - <<'PY'
+          import hashlib, zipfile
+          with zipfile.ZipFile("build/artifact/Taman_Bermain.apk") as z:
+              assert hashlib.sha256(z.read("assets/offline-model/ggml-tiny-q5_1.bin")).hexdigest() == "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7"
+              for abi in ("arm64-v8a","armeabi-v7a","x86_64","x86"):
+                  assert z.getinfo("lib/"+abi+"/libtaman_whisper.so").file_size > 0
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: Taman_Bermain_APK
