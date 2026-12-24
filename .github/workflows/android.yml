@@ -262,7 +262,7 @@ jobs:
           unset TAMAN_SIGNING_PASSWORD
           # Verify the public certificate matches the already-installed release.
           "$BT/apksigner" verify --verbose --print-certs build/artifact/Taman_Bermain.apk | tee build/signer.txt
-          SIGNER_SHA="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' build/signer.txt | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          SIGNER_SHA="$(sed -nE 's/^(Signer #[0-9]+|V[0-9]+([.][0-9]+)? Signer):? certificate SHA-256 digest: ([0-9a-fA-F:]+)$/\3/p' build/signer.txt | tr -d ':' | tr '[:upper:]' '[:lower:]' | sort -u)"
           [[ "$SIGNER_SHA" == "caa653a84b30d31746e8cb3d0ebd0beef84967ccce365a8519d2145b42ada863" ]] || { echo "::error::Permanent signing certificate differs from v1.0.10"; exit 1; }
           (( VERSION_CODE > 110 )) || { echo "::error::Version code must exceed 110"; exit 1; }
           "$BT/aapt" dump badging build/artifact/Taman_Bermain.apk > build/badging.txt
