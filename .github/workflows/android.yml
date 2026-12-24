@@ -8,6 +8,8 @@ on:
       - .github/workflows/android.yml
       - android/UpdateChecker.java
       - android/UpdateRelease.java
+      - android/VoiceAnswerRecognizer.java
+      - android/voice-answer.js
 permissions:
   contents: read
 concurrency:
@@ -43,7 +45,11 @@ jobs:
               package="id.tamanbermain.app" android:versionCode="__VERSION_CODE__" android:versionName="__VERSION_NAME__">
             <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34"/>
             <uses-permission android:name="android.permission.INTERNET"/>
-            <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
+            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+            <queries>
+              <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
+              <intent><action android:name="android.speech.RecognitionService"/></intent>
+            </queries>
             <application android:label="Taman Bermain" android:icon="@drawable/ic_launcher"
                 android:allowBackup="false" android:usesCleartextTraffic="false"
                 android:theme="@android:style/Theme.Material.Light.NoActionBar">
@@ -82,6 +88,7 @@ jobs:
           public class MainActivity extends Activity {
               private WebView view;
               private UpdateChecker updateChecker;
+              private VoiceAnswerRecognizer voiceAnswer;
               private TextToSpeech tts;
               private boolean ready;
               private String pendingText, pendingId;
@@ -130,6 +137,8 @@ jobs:
                       }
                   }));
                   updateChecker = new UpdateChecker(this);
+                  voiceAnswer = new VoiceAnswerRecognizer(this, view);
+                  view.addJavascriptInterface(voiceAnswer, "TamanVoice");
                   view.loadUrl(game);
               }
               private void finishSpeech(String id, boolean ok) {
@@ -159,7 +168,12 @@ jobs:
                       runOnUiThread(() -> { pendingId = null; if (tts != null) tts.stop(); });
                   }
               }
+              @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+                  if (voiceAnswer != null) voiceAnswer.permissionResult(requestCode, grantResults);
+              }
               @Override protected void onPause() {
+                  if (voiceAnswer != null) voiceAnswer.onPause();
                   if (updateChecker != null) updateChecker.onPause();
                   if (tts != null) tts.stop();
                   pendingId = null;
@@ -179,8 +193,9 @@ jobs:
               }
               @Override protected void onDestroy() {
                   if (updateChecker != null) updateChecker.onDestroy();
+                  if (voiceAnswer != null) voiceAnswer.onDestroy();
                   if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
-                  if (view != null) { view.removeJavascriptInterface("TamanNarrator"); view.destroy(); view = null; }
+                  if (view != null) { view.removeJavascriptInterface("TamanNarrator"); view.removeJavascriptInterface("TamanVoice"); view.destroy(); view = null; }
                   super.onDestroy();
               }
           }
@@ -211,11 +226,14 @@ jobs:
           })();
           </script>'''
           assert '</head>' in s
-          p.write_text(s.replace('</head>',bridge+'</head>',1))
+          s = s.replace('</head>',bridge+'</head>',1)
+          voice = Path('android/voice-answer.js').read_text()
+          assert '</body>' in s and '</script>' not in voice.lower()
+          p.write_text(s.replace('</body>','<script>'+voice+'</script></body>',1))
           PY
           "$BT/aapt2" compile --dir build/res -o build/resources.zip
           "$BT/aapt2" link -o build/unsigned.apk -I "$PLATFORM" --manifest build/AndroidManifest.xml -A build/assets build/resources.zip
-          cp android/UpdateChecker.java android/UpdateRelease.java build/src/id/tamanbermain/app/
+          cp android/UpdateChecker.java android/UpdateRelease.java android/VoiceAnswerRecognizer.java build/src/id/tamanbermain/app/
           javac -source 8 -target 8 -classpath "$PLATFORM" -d build/classes $(find build/src -name '*.java')
           "$BT/d8" --min-api 23 --lib "$PLATFORM" --output build/dex $(find build/classes -name '*.class')
           zip -j build/unsigned.apk build/dex/classes.dex
