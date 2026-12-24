@@ -92,7 +92,7 @@
 .fruit-silhouette{font-size:43px}
 }
 
-/* Satu papan: semua 10 buah dan 10 bayangan langsung terlihat. */
+/* Satu papan: semua 10 gambar dan 10 bayangan langsung terlihat. */
 .fruit-board{padding:17px 20px 16px}
 .fruit-board .prompt h1{font-size:clamp(23px,4.4vw,34px)}
 .fruit-board .stage.match-stage{min-height:0;padding:12px;gap:9px;margin:12px 0 10px}
@@ -205,7 +205,7 @@
 @media(max-width:430px){.topbar{gap:5px}.brand{font-size:17px;gap:5px;letter-spacing:-.5px}.leafmark{width:31px;height:34px;font-size:20px;border-radius:12px}.righttools{gap:5px}.righttools .iconbtn{width:36px;min-width:36px;height:38px;font-size:20px;border-radius:13px}.starcount{font-size:15px;padding:8px 7px;gap:3px}.music-note{font-size:24px}}
 @media(max-width:350px){.brand{font-size:15px}.leafmark{width:26px;height:30px;font-size:17px}.righttools .iconbtn{width:33px;min-width:33px}.starcount{font-size:14px;padding:7px 6px}}
 
-/* Ukuran buah responsif: 10 buah dan 10 bayangan, tanpa keluar dari kotak. */
+/* Ukuran buah responsif: 10 gambar dan 10 bayangan, tanpa keluar dari kotak. */
 @media (max-width:700px){
   .fruit-board{--fruit-icon:clamp(30px,calc(16.3vw - 12px),68px);padding-inline:5px;min-width:0}
   .fruit-board .stage.match-stage{padding:5px 3px;gap:5px;min-width:0;width:100%;max-width:100%}
@@ -244,7 +244,7 @@
 <button class="mode-card color" data-mode="color"><div class="mode-art" aria-hidden="true"><span class="fruit">🍎</span><span class="fruit">🍌</span><span class="fruit">🍏</span></div><h2>Kenali Warna</h2><p>Warna apa ini?</p><span class="play">Main</span></button>
 <button class="mode-card shape" data-mode="shape"><div class="mode-art" aria-hidden="true"><span class="smallshape round"></span><span class="smallshape square"></span><span class="smallshape triangle"></span></div><h2>Kenali Bentuk</h2><p>Bentuk apakah benda ini?</p><span class="play">Main</span></button>
 <button class="mode-card count" data-mode="count"><div class="mode-art" aria-hidden="true"><span class="animal-mini">🐥</span><span class="animal-mini">🐥</span><span class="animal-mini">🐥</span></div><h2>Hitung Hewan</h2><p>Ada berapa hewan?</p><span class="play">Main</span></button>
-<button class="mode-card match" data-mode="match"><div class="mode-art match-art fruit-match-art" aria-hidden="true"><span class="menu-fruit">🍓</span><span class="menu-fruit menu-shadow">🍓</span></div><h2>Cocokkan Buah</h2><p>Geser buah ke bayangannya</p><span class="play">Main</span></button>
+<button class="mode-card match" data-mode="match"><div class="mode-art match-art fruit-match-art" aria-hidden="true"><span class="menu-fruit">🍓</span><span class="menu-fruit menu-shadow">🍓</span></div><h2>Cocokkan Gambar</h2><p>Geser gambar ke bayangannya</p><span class="play">Main</span></button>
 <button class="mode-card thinking" data-mode="path"><div class="mode-art path-art" aria-hidden="true"><span>🐰</span><span class="mini-maze"></span><span>🥕</span></div><h2>Pilih Jalur</h2><p>Geser hewan dalam labirin</p><span class="play">Main</span></button>
 </div></section>
 <section id="game" class="game hidden">
@@ -278,7 +278,37 @@ const matchFruits=[
 {id:'pear',name:'Pir',icon:'🍐'},
 {id:'cherry',name:'Ceri',icon:'🍒'},
 {id:'orange',name:'Jeruk',icon:'🍊'},
-{id:'lemon',name:'Lemon',icon:'🍋'}
+{id:'lemon',name:'Lemon',icon:'🍋'},
+{"id":"greenapple","name":"Apel hijau","icon":"🍏"},
+{"id":"peach","name":"Persik","icon":"🍑"},
+{"id":"mango","name":"Mangga","icon":"🥭"},
+{"id":"kiwi","name":"Kiwi","icon":"🥝"},
+{"id":"coconut","name":"Kelapa","icon":"🥥"},
+{"id":"melon","name":"Melon","icon":"🍈"},
+{"id":"blueberry","name":"Blueberi","icon":"🫐"},
+{"id":"avocado","name":"Alpukat","icon":"🥑"},
+{"id":"olive","name":"Zaitun","icon":"🫒"},
+{"id":"tomato","name":"Tomat","icon":"🍅"},
+{"id":"carrot","name":"Wortel","icon":"🥕"},
+{"id":"broccoli","name":"Brokoli","icon":"🥦"},
+{"id":"cucumber","name":"Mentimun","icon":"🥒"},
+{"id":"eggplant","name":"Terong","icon":"🍆"},
+{"id":"corn","name":"Jagung","icon":"🌽"},
+{"id":"potato","name":"Kentang","icon":"🥔"},
+{"id":"sweetpotato","name":"Ubi jalar","icon":"🍠"},
+{"id":"onion","name":"Bawang bombai","icon":"🧅"},
+{"id":"garlic","name":"Bawang putih","icon":"🧄"},
+{"id":"pepper","name":"Paprika","icon":"🫑"},
+{"id":"chili","name":"Cabai","icon":"🌶️"},
+{"id":"lettuce","name":"Selada","icon":"🥬"},
+{"id":"peas","name":"Kacang polong","icon":"🫛"},
+{"id":"ginger","name":"Jahe","icon":"🫚"},
+{"id":"beet","name":"Bit","icon":"","svg":"<path fill=\"#4e9b49\" d=\"M50 35Q10 5 20 8Q40 0 50 28Q65 0 85 12Q80 30 55 37\"/><path fill=\"#9c315f\" d=\"M50 30C8 30 8 70 42 80L50 95 58 80C92 70 92 30 50 30Z\"/>"},
+{"id":"pumpkin","name":"Labu","icon":"","svg":"<path fill=\"#54823a\" d=\"M47 27L49 8 60 10 56 29Z\"/><g fill=\"#f69a24\" stroke=\"#d76b16\" stroke-width=\"2\"><ellipse cx=\"28\" cy=\"57\" rx=\"22\" ry=\"30\"/><ellipse cx=\"72\" cy=\"57\" rx=\"22\" ry=\"30\"/><ellipse cx=\"50\" cy=\"57\" rx=\"23\" ry=\"34\"/></g>"},
+{"id":"cabbage","name":"Kubis","icon":"","svg":"<circle cx=\"50\" cy=\"50\" r=\"43\" fill=\"#8dc66b\"/><path d=\"M50 92Q5 35 50 8Q95 35 50 92M10 35Q50 65 90 35M18 72Q50 42 82 72\" fill=\"none\" stroke=\"#438a49\" stroke-width=\"5\"/>"},
+{"id":"okra","name":"Okra","icon":"","svg":"<path fill=\"#579e3b\" stroke=\"#37772e\" stroke-width=\"3\" d=\"M15 85L25 40 72 8 88 15 65 65 15 85Z\"/><path d=\"M20 80L77 16M30 75L82 20\" stroke=\"#a6d76e\" stroke-width=\"4\"/>"},
+{"id":"radish","name":"Lobak","icon":"","svg":"<path fill=\"#69a94e\" d=\"M50 30Q15 0 20 8Q45 0 50 25Q65 0 85 9Q85 25 55 35\"/><path fill=\"#e64b72\" d=\"M50 26C5 25 12 75 46 78L51 95 57 78C91 65 92 25 50 26Z\"/>"},
+{"id":"cauliflower","name":"Kembang kol","icon":"","svg":"<path fill=\"#438b46\" d=\"M48 90L12 50 35 55 50 72 70 48 90 50 58 90Z\"/><g fill=\"#fff2d0\" stroke=\"#d6c8a6\" stroke-width=\"2\"><circle cx=\"29\" cy=\"44\" r=\"19\"/><circle cx=\"48\" cy=\"30\" r=\"23\"/><circle cx=\"72\" cy=\"43\" r=\"20\"/><circle cx=\"51\" cy=\"53\" r=\"23\"/></g>"}
 ];
 const shapes=[{id:'circle',name:'Lingkaran',hex:'#ed666b'},{id:'square',name:'Persegi',hex:'#5aabed'},{id:'triangle',name:'Segitiga',hex:'#f7c43f'},{id:'rectangle',name:'Persegi panjang',hex:'#68bc78'},{id:'star',name:'Bintang',hex:'#ecab49'}];
 const animals=[
@@ -354,9 +384,9 @@ function refreshSound(){$('sound').textContent=sound?'🔊':'🔇';$('sound').se
 function say(t,force=false){if((!sound&&!force)||!('speechSynthesis'in window))return;const serial=++speechSerial;clearTimeout(duckTimer);const done=()=>{if(serial===speechSerial){clearTimeout(duckTimer);duckMusic(false)}};try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='id-ID';u.rate=.64;u.pitch=1.13;let voice=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('id'));if(voice){u.voice=voice;u.lang=voice.lang;}duckMusic(true);u.onend=done;u.onerror=done;duckTimer=setTimeout(done,Math.max(3000,t.length*175+1800));speechSynthesis.speak(u)}catch{done()}}
 function tone(){if(!sound)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();[523,659,784].forEach((f,i)=>{let o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime+i*.12;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.21)})}catch{}}
 function options(pool,correct){return shuffled([correct,...shuffled(pool.filter(x=>x.id!==correct.id)).slice(0,2)])}
-function makeQuestions(m){if(m==='color')return shuffled(colors).slice(0,5).map(c=>({correct:c,options:options(colors,c),prompt:'Warna apakah benda ini?',speech:'Warna apakah benda ini?'}));if(m==='shape')return shuffled(shapes).map(c=>({correct:c,options:options(shapes,c),prompt:'Bentuk apakah benda ini?',speech:'Bentuk apakah benda ini?'}));if(m==='match')return [{items:shuffled(matchFruits),options:shuffled(matchFruits),prompt:'Cocokkan semua buah!',speech:'Tahan dan geser semua buah ke bayangan yang sesuai.'}];if(m==='path')return shuffled(pathPuzzles).map((p,i)=>({puzzle:p,layout:mazeLayouts[i],prompt:'Bantu '+p.animalName+' menuju '+p.goalName+'!',speech:i===0?'Tahan dan geser '+p.animalName+' mengikuti jalan labirin sampai ke '+p.goalName+'.':'Bantu '+p.animalName+' menuju '+p.goalName+'.'}));let pool=[1,2,3,4,5].map(n=>({id:String(n),name:String(n)}));const animalOrder=shuffled(animals);return pool.map((c,i)=>{let a=animalOrder[i];return {correct:c,options:options(pool,c),animal:a,prompt:'Ada berapa '+a.name+'?',speech:'Ayo hitung. Ada berapa '+a.name+'?'}})}
+function makeQuestions(m){if(m==='color')return shuffled(colors).slice(0,5).map(c=>({correct:c,options:options(colors,c),prompt:'Warna apakah benda ini?',speech:'Warna apakah benda ini?'}));if(m==='shape')return shuffled(shapes).map(c=>({correct:c,options:options(shapes,c),prompt:'Bentuk apakah benda ini?',speech:'Bentuk apakah benda ini?'}));if(m==='match'){const items=shuffled(matchFruits).slice(0,10);return [{items,options:shuffled(items),prompt:'Cocokkan semua gambar!',speech:'Tahan dan geser semua gambar ke bayangan yang sesuai.'}];}if(m==='path')return shuffled(pathPuzzles).map((p,i)=>({puzzle:p,layout:mazeLayouts[i],prompt:'Bantu '+p.animalName+' menuju '+p.goalName+'!',speech:i===0?'Tahan dan geser '+p.animalName+' mengikuti jalan labirin sampai ke '+p.goalName+'.':'Bantu '+p.animalName+' menuju '+p.goalName+'.'}));let pool=[1,2,3,4,5].map(n=>({id:String(n),name:String(n)}));const animalOrder=shuffled(animals);return pool.map((c,i)=>{let a=animalOrder[i];return {correct:c,options:options(pool,c),animal:a,prompt:'Ada berapa '+a.name+'?',speech:'Ayo hitung. Ada berapa '+a.name+'?'}})}
 function showHome(){speechSerial++;clearTimeout(duckTimer);duckMusic(false);clearMazeDrag();clearDrag();clearTimeout(matchTimer);stopAnimal();if('speechSynthesis'in window)speechSynthesis.cancel();$('game').classList.add('hidden');$('home').classList.remove('hidden');window.scrollTo(0,0)}
-function start(m){clearMazeDrag();clearDrag();clearTimeout(matchTimer);mode=m;questions=makeQuestions(m);index=0;$('result-message').textContent=m==='match'?'Kamu berhasil mencocokkan 10 buah dan mendapatkan 10 bintang!':'Kamu mendapatkan 5 bintang!';$('result-stars').textContent=m==='match'?'⭐ ⭐ ⭐ ⭐ ⭐ ⭐ ⭐ ⭐ ⭐ ⭐':'⭐ ⭐ ⭐ ⭐ ⭐';$('home').classList.add('hidden');$('game').classList.remove('hidden');$('result').classList.add('hidden');$('board').classList.remove('hidden');$('next').classList.add('hidden');render();window.scrollTo(0,0)}
+function start(m){clearMazeDrag();clearDrag();clearTimeout(matchTimer);mode=m;questions=makeQuestions(m);index=0;$('result-message').textContent=m==='match'?'Kamu berhasil mencocokkan 10 gambar dan mendapatkan 10 bintang!':'Kamu mendapatkan 5 bintang!';$('result-stars').textContent=m==='match'?'⭐ ⭐ ⭐ ⭐ ⭐ ⭐ ⭐ ⭐ ⭐ ⭐':'⭐ ⭐ ⭐ ⭐ ⭐';$('home').classList.add('hidden');$('game').classList.remove('hidden');$('result').classList.add('hidden');$('board').classList.remove('hidden');$('next').classList.add('hidden');render();window.scrollTo(0,0)}
 function render(){clearMazeDrag();clearDrag();stopAnimal();let q=questions[index];answered=false;counted=new Set();$('question').textContent=q.prompt;$('round').textContent=(index+1)+' / 5';$('progress').innerHTML=Array.from({length:5},(_,i)=>'<div class="step '+(i<index?'done':i===index?'current':'')+'"></div>').join('');$('progress').setAttribute('aria-label','Soal '+(index+1)+' dari 5');$('feedback').textContent='';$('next').classList.add('hidden');$('hint').textContent=mode==='count'?'Sentuh hewan untuk mendengar suaranya, lalu hitung jumlahnya!':mode==='match'?'':'Pilih jawaban yang benar';let stage=$('stage');stage.replaceChildren();stage.removeAttribute?.('aria-label');stage.classList.remove('match-stage','path-stage','maze-stage');$('board').classList.remove('fruit-board','path-board');$('answers').classList.remove('fruit-answers','ten-fruits','path-answers','maze-controls');if(mode==='path'){renderPath(q,stage);say(q.speech);return;}if(mode==='match'){renderMatch(q,stage);say(q.speech);return;}if(mode==='color'){let el=document.createElement('div');el.className='object';el.setAttribute('role','img');el.setAttribute('aria-label',q.correct.item||'Benda');if(q.correct.art){el.classList.add(q.correct.art);if(q.correct.art==='purple-berries'){for(let i=0;i<3;i++){let berry=document.createElement('span');berry.className='berry';berry.setAttribute('aria-hidden','true');el.append(berry);}}}else{el.textContent=q.correct.object;}stage.append(el)}else if(mode==='shape'){let el=document.createElement('div');el.className='bigshape '+q.correct.id;el.style.background=q.correct.hex;el.setAttribute('role','img');el.setAttribute('aria-label','Bentuk');stage.append(el)}else{for(let i=0;i<Number(q.correct.id);i++){let b=document.createElement('button');b.className='animal';b.dataset.move=q.animal.move;b.type='button';
 let face=document.createElement('span');face.className='animal-face';face.textContent=q.animal.icon;face.setAttribute('aria-hidden','true');
 let note=document.createElement('span');note.className='sound-pop';note.textContent='♪';note.setAttribute('aria-hidden','true');
@@ -455,7 +485,7 @@ function updateMatchProgress(){
   const n=matchedFruits.size;
   $('round').textContent=n+' / 10';
   $('progress').innerHTML=Array.from({length:10},(_,i)=>'<div class="step '+(i<n?'done':i===n?'current':'')+'"></div>').join('');
-  $('progress').setAttribute('aria-label',n+' dari 10 buah cocok');
+  $('progress').setAttribute('aria-label',n+' dari 10 gambar cocok');
 }
 function dropFruit(target,fruit,piece){
   if(answered||matchedFruits.has(fruit.id)||target.dataset.filled==='yes')return;
@@ -472,11 +502,11 @@ function dropFruit(target,fruit,piece){
   piece.classList.add('placed');piece.disabled=true;piece.setAttribute('aria-hidden','true');
   stars++;remember('kc-stars',String(stars));$('stars').textContent=stars;
   updateMatchProgress();
-  $('feedback').textContent=matchedFruits.size===10?'⭐ Semua buah sudah cocok!':'⭐ Pintar! '+fruit.name+' cocok!';
+  $('feedback').textContent=matchedFruits.size===10?'⭐ Semua gambar sudah cocok!':'⭐ Pintar! '+fruit.name+' cocok!';
   tone();
   if(matchedFruits.size===10){
     answered=true;
-    say('Hebat sekali! Semua buah sudah cocok!');
+    say('Hebat sekali! Semua gambar sudah cocok!');
     matchTimer=setTimeout(()=>{
       if(mode!=='match'||!answered||matchedFruits.size!==10)return;
       $('board').classList.add('hidden');$('result').classList.remove('hidden');
@@ -494,25 +524,26 @@ function syncFruitSize(){
   if(available>0) board.style.setProperty('--fruit-icon',Math.min(70,Math.max(22,Math.floor(available*.77)))+'px');
 }
 window.addEventListener('resize',()=>{if(mode==='match')requestAnimationFrame(syncFruitSize)});
+function setMatchIcon(el,item){if(item.svg){el.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" style="display:block;width:1em;height:1em">'+item.svg+'</svg>';}else{el.textContent=item.icon;}}
 function renderMatch(q,stage){
   matchedFruits=new Set();updateMatchProgress();
   $('board').classList.add('fruit-board');
   stage.classList.add('match-stage');
   const tray=document.createElement('div');tray.className='fruit-tray';
-  tray.setAttribute('aria-label','Sepuluh buah berwarna');
-  const guide=document.createElement('p');guide.className='match-guide';guide.textContent='Tahan dan geser semua buah ke bayangannya';
+  tray.setAttribute('aria-label','Sepuluh gambar berwarna');
+  const guide=document.createElement('p');guide.className='match-guide';guide.textContent='Tahan dan geser semua gambar ke bayangannya';
   stage.append(guide,tray);
   $('answers').replaceChildren();$('answers').classList.add('fruit-answers','ten-fruits');
   for(const opt of q.options){
     const target=document.createElement('div');target.className='answer drop-target';target.dataset.answer=opt.id;target.dataset.filled='no';target.setAttribute('role','img');target.setAttribute('aria-label','Bayangan '+opt.name);
-    const slot=document.createElement('span');slot.className='fruit-silhouette';slot.textContent=opt.icon;slot.setAttribute('aria-hidden','true');
+    const slot=document.createElement('span');slot.className='fruit-silhouette';setMatchIcon(slot,opt);slot.setAttribute('aria-hidden','true');
     const label=document.createElement('span');label.className='fruit-label';label.textContent=opt.name;
     target.append(slot,label);$('answers').append(target);
   }
   for(const fruit of q.items){
     const piece=document.createElement('button');piece.type='button';piece.className='drag-piece';piece.dataset.fruit=fruit.id;
     piece.setAttribute('aria-label','Geser '+fruit.name+' ke bayangannya');
-    const block=document.createElement('span');block.className='fruit-piece';block.textContent=fruit.icon;block.setAttribute('aria-hidden','true');piece.append(block);tray.append(piece);
+    const block=document.createElement('span');block.className='fruit-piece';setMatchIcon(block,fruit);block.setAttribute('aria-hidden','true');piece.append(block);tray.append(piece);
     function targetAt(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('.drop-target')||null}
     function move(e){
       if(!dragState||dragState.id!==e.pointerId||dragState.piece!==piece)return;
