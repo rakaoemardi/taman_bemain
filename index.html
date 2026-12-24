@@ -179,7 +179,6 @@
 .maze-destination{z-index:1;border:2px dashed #7aae56;border-radius:50%;background:#ffffffb0;pointer-events:none;font-size:clamp(24px,5.2vw,43px)}
 .maze-pet{border-radius:50%;border:3px solid #fff;background:#fffcee;box-shadow:0 3px 0 #8f9f7150;cursor:grab;touch-action:none;padding:0}
 .maze-pet:active,.maze-pet.holding{transform:translate(-50%,-50%);cursor:grabbing;box-shadow:0 4px 7px #405e3e50}
-.maze-pet.wall-touch{border-color:#edc56a}
 .maze-pet.arrived{border-color:#65bb73;background:#d5f6cc;z-index:3}
 .maze-destination.arrived{border-color:#65bb73}
 .maze-controls{grid-template-columns:1fr;justify-items:center;margin-top:6px}
@@ -395,7 +394,7 @@ function mazeMove(layout,from,to){
 function renderPath(q,stage){
   const puzzle=q.puzzle,layout=q.layout,rows=layout.length,cols=layout[0].length;
   const {start,goal}=mazePoints(layout);
-  let pos={...start},active=null,hitWall=false;
+  let pos={...start},active=null;
   $('board').classList.add('path-board');stage.classList.add('path-stage','maze-stage');
   stage.setAttribute('aria-label','Labirin '+puzzle.animalName+' menuju '+puzzle.goalName);
   $('hint').textContent='';$('answers').replaceChildren();$('answers').classList.add('maze-controls');
@@ -429,8 +428,6 @@ function renderPath(q,stage){
     if(answered||!active||e.pointerId!==active.id)return;
     const p=pointer(e);const target={x:p.x-active.dx,y:p.y-active.dy};
     const result=mazeMove(layout,pos,target);pos={x:result.x,y:result.y};place();
-    if(result.blocked&&!hitWall){hitWall=true;pet.classList.add('wall-touch');$('feedback').textContent='🌱 Ada dinding, ikuti jalan yang kosong.';say('Hati-hati. Ikuti jalan yang kosong.');}
-    else if(!result.blocked){hitWall=false;pet.classList.remove('wall-touch');$('feedback').textContent='';}
     if(Math.hypot(pos.x-goal.x,pos.y-goal.y)<.32)finish();
   }
   pet.addEventListener('pointerdown',e=>{
@@ -442,7 +439,7 @@ function renderPath(q,stage){
   pet.addEventListener('pointerup',e=>{if(active?.id!==e.pointerId)return;move(e);release();});
   pet.addEventListener('pointercancel',release);
   pet.addEventListener('lostpointercapture',release);
-  reset.onclick=()=>{if(answered)return;release();pos={...start};hitWall=false;pet.classList.remove('wall-touch');$('feedback').textContent='';place();say('Ayo coba lagi!')};
+  reset.onclick=()=>{if(answered)return;release();pos={...start};$('feedback').textContent='';place();say('Ayo coba lagi!')};
   place();
 }
 
