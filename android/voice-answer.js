@@ -43,13 +43,14 @@
   el.id="voice-answer-panel";el.className="voice-panel hidden";
   const btn=document.createElement("button");
   btn.type="button";btn.id="voice-answer";btn.className="voice-answer-btn";btn.setAttribute("aria-pressed","false");
-  btn.textContent="🎙️ Jawab dengan suara";
+  btn.textContent="🎙️ Jawab dengan suara (online)";
+  btn.title="Memerlukan internet; suara dapat diproses oleh penyedia layanan pengenal suara Android."
   const status=document.createElement("p");status.className="voice-status";status.setAttribute("aria-live","polite");
   el.append(btn,status);$("answers").insertAdjacentElement("afterend",el);
   const style=document.createElement("style");
   style.textContent=".voice-panel{margin:12px 0 0;display:flex;flex-direction:column;align-items:center;gap:5px}.voice-answer-btn{border:2px solid #c7b6ef;background:#eee8ff;color:#52388c;border-radius:22px;padding:12px 25px;font-size:19px;font-weight:900;min-height:52px;box-shadow:0 4px 0 #d9cbee}.voice-answer-btn[aria-pressed=true]{background:#ffe6eb;color:#a52d57;border-color:#e9a4b6;box-shadow:0 4px 0 #eac0ce}.voice-status{font-size:14px;font-weight:700;line-height:1.25;margin:0;color:#536e62;min-height:1em}.voice-status:empty{display:none}@media(max-width:700px){.voice-panel{margin-top:9px}.voice-answer-btn{font-size:16px;min-height:48px;padding:9px 16px;border-radius:17px}.voice-status{font-size:12px}}";
   document.head.append(style);
-  const update=()=>{el.classList.toggle("hidden",!supported());btn.setAttribute("aria-pressed",String(token!==null));btn.textContent=token?"⏹️ Berhenti mendengarkan":"🎙️ Jawab dengan suara";};
+  const update=()=>{el.classList.toggle("hidden",!supported());btn.setAttribute("aria-pressed",String(token!==null));btn.textContent=token?"⏹️ Berhenti mendengarkan":"🎙️ Jawab dengan suara (online)";};
   function end(cancelNative=true,restoreMusic=true){
     if(token!==null){token=null;captured=null;clearTimeout(timer);timer=null;if(cancelNative)try{TamanVoice.cancel()}catch{} if(restoreMusic)startMusic();}
     update();
@@ -62,8 +63,8 @@
     if("speechSynthesis" in window)speechSynthesis.cancel();
     if(musicAudio)musicAudio.pause();
     token=String(++serial);captured={mode,index,q:questions[index]};
-    status.textContent="Siapkan mikrofon…";update();
-    timer=setTimeout(()=>{end();status.textContent="Belum terdengar jelas. Coba lagi."},90000);
+    status.textContent="Siapkan mikrofon… Suara dapat diproses oleh penyedia layanan Android.";update();
+    timer=setTimeout(()=>{end();status.textContent="Belum terdengar jelas. Coba lagi."},30000);
     try{TamanVoice.start(token)}catch{end();status.textContent="Mikrofon belum tersedia."}
   }
   btn.addEventListener("click",begin);
