@@ -102,3 +102,35 @@ assert.equal(j('stars'),40);assert.equal($('result-message').textContent,'Kamu m
 assert.equal(voice.resolve('shape',['bukan segi lima'],['pentagon']),null);
 assert.equal(voice.resolve('shape',['segi enam atau segi lima'],['hexagon','pentagon']),null);
 console.log('PASS: 100 random color/count sessions, 30 questions, 10 solvable labyrinths, count taps and Indonesian voice matcher');
+
+// Tangkap Cacing: timed appearances and ten actual catches, not ten taps on holes.
+const timers=new Map();let seq=1000;
+ctx.setTimeout=(fn,ms)=>{timers.set(++seq,{fn,ms});return seq;};ctx.clearTimeout=id=>timers.delete(id);
+const fireWormTimer=()=>{const id=j('wormGame.timer'),t=timers.get(id);assert(t,'Missing worm timer');timers.delete(id);t.fn();return t.ms;};
+j("start('worm')");
+assert.equal($('round').textContent,'0 / 10');assert.equal($('stage').children.length,6);
+assert($('stage').children.every(b=>b.disabled));
+$('stage').children[0].onclick();assert.equal(j('wormGame.caught'),0);
+fireWormTimer();let first=j('wormGame.active');assert(first>=0&&first<6);
+assert.equal($('stage').children.filter(b=>!b.disabled).length,1);
+const miss=fireWormTimer();assert.equal(miss,850);assert.equal(j('wormGame.caught'),0);
+assert($('stage').children.every(b=>b.disabled));
+$('stage').children[first].onclick();assert.equal(j('wormGame.caught'),0);
+fireWormTimer();assert.notEqual(j('wormGame.active'),first);
+const oldTimer=j('wormGame.timer');document.hidden=true;j('pauseWormGame()');assert(!timers.has(oldTimer));assert.equal(j('wormGame.active'),-1);
+document.hidden=false;j('resumeWormGame()');assert.notEqual(j('wormGame.timer'),null);
+for(let count=1;count<=10;count++){
+  fireWormTimer();const target=j('wormGame.active'),b=$('stage').children[target];
+  $('stage').children[(target+1)%6].onclick();assert.equal(j('wormGame.caught'),count-1);
+  b.onclick();b.onclick();
+  assert.equal($('round').textContent,count+' / 10');
+  assert.equal(j('stars'),40+count);
+  if(count<10){assert.equal(j('wormGame.caught'),count);assert.equal(j('wormGame.active'),-1);}
+}
+assert.equal(j('wormGame'),null);assert(j('answered'));assert(!$('result').classList.contains('hidden'));assert($('board').classList.contains('hidden'));
+assert.equal($('result-message').textContent,'Kamu berhasil menangkap 10 cacing dan mendapatkan 10 bintang!');
+j("start('worm')");assert.equal($('round').textContent,'0 / 10');fireWormTimer();
+const oldButton=$('stage').children[j('wormGame.active')],pending=j('wormGame.timer'),stale=timers.get(pending);
+j('showHome()');assert.equal(j('wormGame'),null);assert(!timers.has(pending));stale.fn();oldButton.onclick();assert.equal(j('stars'),50);
+j("start('color')");assert(!$('stage').classList.contains('worm-stage'));assert(!$('board').classList.contains('worm-board'));
+console.log('PASS: six holes, 850ms appearances, missed and duplicate taps ignored, pause/resume, ten catches, instant victory, replay and navigation cleanup');

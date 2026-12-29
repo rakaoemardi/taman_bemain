@@ -275,6 +275,28 @@
  .answer{overflow-wrap:anywhere}
 }
 
+
+/* Tangkap Cacing – kebun dengan sasaran besar untuk layar sentuh. */
+.mode-card.worm{--border:#f0c49a;--card:#fff0dc;--accent:#a55b31}
+.worm-art{gap:8px}
+.worm-preview{position:relative;display:block;width:76px;height:31px;border-radius:50%;background:#754d36;box-shadow:0 5px 0 #ce9b65,inset 0 4px 0 #503424;align-self:center;margin-top:38px}
+.worm-preview .worm-character{position:absolute;bottom:12px;left:50%;width:39px;height:65px;transform:translateX(-50%) rotate(-10deg)}
+.worm-character{display:block;position:absolute;bottom:19%;left:50%;width:clamp(34px,48%,60px);height:68%;border:3px solid #d26379;border-radius:48% 48% 25% 25%;background:repeating-linear-gradient(0deg,#f2889a 0 13px,#e9778c 13px 17px);box-shadow:inset 5px 0 0 #ffc4cb66,3px 3px 0 #63332533;transform:translateX(-50%);pointer-events:none}
+.worm-character:before{content:"";position:absolute;left:22%;top:14%;width:11%;aspect-ratio:1;background:#56343c;border-radius:50%;box-shadow:16px 0 0 #56343c}
+.worm-character:after{content:"";position:absolute;left:37%;top:30%;width:27%;height:10%;border-bottom:2px solid #963f53;border-radius:50%}
+.stage.worm-stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px;min-height:0;background:radial-gradient(ellipse at top,#e8f7ca,#b6dd8a);border-color:#b4d88b}
+.worm-hole{position:relative;min-width:0;min-height:88px;height:clamp(88px,20vw,145px);border-radius:19px;background:#d5eeb2;box-shadow:inset 0 0 0 2px #b0d584;padding:0;overflow:hidden;touch-action:manipulation}
+.worm-hole:before{content:"";position:absolute;bottom:9%;left:8%;width:84%;height:30%;border-radius:50%;background:#80563d;box-shadow:inset 0 5px 0 #573626,0 6px 0 #b88b57}
+.worm-hole .worm-character{visibility:hidden;opacity:0}
+.worm-hole.has-worm{background:#fff0b9;box-shadow:inset 0 0 0 3px #d9bc63}
+.worm-hole.has-worm .worm-character{visibility:visible;opacity:1;animation:wormRise .13s ease-out}
+@keyframes wormRise{from{transform:translate(-50%,30%) scaleY(.7)}to{transform:translate(-50%,0) scaleY(1)}}
+.worm-board .answers:empty{display:none}
+.worm-board .hint{font-weight:800;margin:7px 0}
+.worm-board .feedback{min-height:38px;margin-top:6px}
+@media(min-width:1000px){.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.mode-card{min-height:230px}.mode-art{height:105px}}
+@media(max-width:700px){.worm-art{gap:3px}.worm-preview{width:44px;height:22px;margin-top:25px}.worm-preview .worm-character{width:30px;height:44px;bottom:7px}.worm-character:before{box-shadow:11px 0 0 #56343c}.stage.worm-stage{gap:6px;padding:7px;margin:10px 0}.worm-hole{border-radius:14px}.worm-board{padding:14px 9px}}
+
 </style></head>
 <body>
 <div class="landscape" aria-hidden="true"><div class="sun"></div><div class="cloud"></div><div class="cloud c2"></div><div class="hill"></div><div class="hill two"></div><div class="hill three"></div><div class="scenery left">🌳🌷</div><div class="scenery right">🌻🌳</div><div class="flowers">🌼 🌷 🌼</div></div>
@@ -287,6 +309,7 @@
 <button class="mode-card count" data-mode="count"><div class="mode-art" aria-hidden="true"><span class="animal-mini">🐥</span><span class="animal-mini">🐥</span><span class="animal-mini">🐥</span></div><h2>Hitung Hewan</h2><p>Ada berapa hewan?</p><span class="play">Main</span></button>
 <button class="mode-card match" data-mode="match"><div class="mode-art match-art fruit-match-art" aria-hidden="true"><span class="menu-fruit">🍓</span><span class="menu-fruit menu-shadow">🍓</span></div><h2>Cocokkan Gambar</h2><p>Geser gambar ke bayangannya</p><span class="play">Main</span></button>
 <button class="mode-card thinking" data-mode="path"><div class="mode-art path-art" aria-hidden="true"><span>🐰</span><span class="mini-maze"></span><span>🥕</span></div><h2>Pilih Jalur</h2><p>Geser hewan dalam labirin</p><span class="play">Main</span></button>
+<button class="mode-card worm" data-mode="worm"><div class="mode-art worm-art" aria-hidden="true"><span class="worm-preview"><span class="worm-character"></span></span><span class="worm-preview"></span></div><h2>Tangkap Cacing</h2><p>Ketuk 10 cacing yang muncul</p><span class="play">Main</span></button>
 </div></section>
 <section id="game" class="game hidden">
 <div class="game-nav"><button id="back" class="back">🏡 Beranda</button><div id="progress" class="progress" aria-label="Kemajuan permainan"></div><span id="round" class="round-label"></span></div>
@@ -472,16 +495,83 @@ function refreshSound(){$('sound').textContent=sound?'🔊':'🔇';$('sound').se
 function say(t,force=false){if((!sound&&!force)||!('speechSynthesis'in window))return;const serial=++speechSerial;clearTimeout(duckTimer);const done=()=>{if(serial===speechSerial){clearTimeout(duckTimer);duckMusic(false)}};try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='id-ID';u.rate=.64;u.pitch=1.13;let voice=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('id'));if(voice){u.voice=voice;u.lang=voice.lang;}duckMusic(true);u.onend=done;u.onerror=done;duckTimer=setTimeout(done,Math.max(3000,t.length*175+1800));speechSynthesis.speak(u)}catch{done()}}
 function tone(){if(!sound)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();[523,659,784].forEach((f,i)=>{let o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime+i*.12;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.21)})}catch{}}
 function options(pool,correct){return shuffled([correct,...shuffled(pool.filter(x=>x.id!==correct.id)).slice(0,2)])}
-function makeQuestions(m){if(m==='color')return shuffled(colorFruits).slice(0,10).map(f=>{const c=colors.find(x=>x.id===f.color);return {fruit:f,correct:c,options:options(colors,c),prompt:'Warna apakah benda ini?',speech:'Warna apakah benda ini?'}});if(m==='shape')return shapes.map(c=>({correct:c,options:options(shapes,c),prompt:'Bentuk apakah benda ini?',speech:'Bentuk apakah benda ini?'}));if(m==='match'){const items=shuffled(matchFruits).slice(0,10);return [{items,options:shuffled(items),prompt:'Cocokkan semua gambar!',speech:'Tahan dan geser semua gambar ke bayangan yang sesuai.'}];}if(m==='path')return shuffled(pathPuzzles).map((p,i)=>({puzzle:p,layout:mazeLayouts[i],prompt:'Bantu '+p.animalName+' menuju '+p.goalName+'!',speech:i===0?'Tahan dan geser '+p.animalName+' mengikuti jalan labirin sampai ke '+p.goalName+'.':'Bantu '+p.animalName+' menuju '+p.goalName+'.'}));let pool=Array.from({length:10},(_,i)=>i+1).map(n=>({id:String(n),name:String(n)}));const animalOrder=shuffled(animals);return shuffled(pool).map((c,i)=>{let a=animalOrder[i%animalOrder.length];return {correct:c,options:options(pool,c),animal:a,prompt:'Ada berapa '+a.name+'?',speech:'Ayo hitung. Ada berapa '+a.name+'?'}})}
-function showHome(){speechSerial++;clearTimeout(duckTimer);duckMusic(false);clearMazeDrag();clearDrag();clearTimeout(matchTimer);stopAnimal();if('speechSynthesis'in window)speechSynthesis.cancel();$('game').classList.add('hidden');$('home').classList.remove('hidden');window.scrollTo(0,0)}
-function sessionStars(){return mode==='match'?10:questions.length;}
-function start(m){clearMazeDrag();clearDrag();clearTimeout(matchTimer);mode=m;questions=makeQuestions(m);index=0;$('result-message').textContent=m==='match'?'Kamu berhasil mencocokkan 10 gambar dan mendapatkan 10 bintang!':'Kamu mendapatkan '+sessionStars()+' bintang!';$('result-stars').textContent=Array(sessionStars()).fill('⭐').join(' ');$('home').classList.add('hidden');$('game').classList.remove('hidden');$('result').classList.add('hidden');$('board').classList.remove('hidden');$('next').classList.add('hidden');render();window.scrollTo(0,0)}
-function render(){clearMazeDrag();clearDrag();stopAnimal();let q=questions[index];answered=false;counted=new Set();$('question').textContent=q.prompt;$('round').textContent=(index+1)+' / '+(mode==='match'?10:questions.length);$('progress').innerHTML=Array.from({length:mode==='match'?10:questions.length},(_,i)=>'<div class="step '+(i<index?'done':i===index?'current':'')+'"></div>').join('');$('progress').setAttribute('aria-label','Soal '+(index+1)+' dari '+(mode==='match'?10:questions.length));$('feedback').textContent='';$('next').classList.add('hidden');$('hint').textContent=mode==='count'?'Sentuh hewan untuk mendengar suaranya, lalu hitung jumlahnya!':mode==='match'?'':'Pilih jawaban yang benar';let stage=$('stage');stage.replaceChildren();stage.removeAttribute?.('aria-label');stage.classList.remove('match-stage','path-stage','maze-stage','count-stage');stage.style.removeProperty('--animal-columns');$('board').classList.remove('fruit-board','path-board');$('answers').classList.remove('fruit-answers','ten-fruits','path-answers','maze-controls');if(mode==='path'){renderPath(q,stage);say(q.speech);return;}if(mode==='match'){renderMatch(q,stage);say(q.speech);return;}if(mode==='color'){let el=document.createElement('div');el.className='object';el.setAttribute('role','img');el.setAttribute('aria-label',q.fruit.name);if(q.fruit.art){el.classList.add(q.fruit.art);if(q.fruit.art==='purple-berries'||q.fruit.art==='blue-berries'){for(let i=0;i<3;i++){let berry=document.createElement('span');berry.className='berry';berry.setAttribute('aria-hidden','true');el.append(berry);}}}else{el.textContent=q.fruit.object;}stage.append(el)}else if(mode==='shape'){let el=document.createElement('div');el.className='bigshape '+q.correct.id;el.style.background=q.correct.hex;el.setAttribute('role','img');el.setAttribute('aria-label','Bentuk');stage.append(el)}else{stage.classList.add('count-stage');stage.style.setProperty('--animal-columns',String(Math.min(5,Number(q.correct.id))));for(let i=0;i<Number(q.correct.id);i++){let b=document.createElement('button');b.className='animal';b.dataset.move=q.animal.move;b.type='button';
+function makeQuestions(m){if(m==='worm')return [{prompt:'Tangkap cacing!',speech:'Ayo ketuk cacing yang muncul dari lubang sampai sepuluh kali!'}];if(m==='color')return shuffled(colorFruits).slice(0,10).map(f=>{const c=colors.find(x=>x.id===f.color);return {fruit:f,correct:c,options:options(colors,c),prompt:'Warna apakah benda ini?',speech:'Warna apakah benda ini?'}});if(m==='shape')return shapes.map(c=>({correct:c,options:options(shapes,c),prompt:'Bentuk apakah benda ini?',speech:'Bentuk apakah benda ini?'}));if(m==='match'){const items=shuffled(matchFruits).slice(0,10);return [{items,options:shuffled(items),prompt:'Cocokkan semua gambar!',speech:'Tahan dan geser semua gambar ke bayangan yang sesuai.'}];}if(m==='path')return shuffled(pathPuzzles).map((p,i)=>({puzzle:p,layout:mazeLayouts[i],prompt:'Bantu '+p.animalName+' menuju '+p.goalName+'!',speech:i===0?'Tahan dan geser '+p.animalName+' mengikuti jalan labirin sampai ke '+p.goalName+'.':'Bantu '+p.animalName+' menuju '+p.goalName+'.'}));let pool=Array.from({length:10},(_,i)=>i+1).map(n=>({id:String(n),name:String(n)}));const animalOrder=shuffled(animals);return shuffled(pool).map((c,i)=>{let a=animalOrder[i%animalOrder.length];return {correct:c,options:options(pool,c),animal:a,prompt:'Ada berapa '+a.name+'?',speech:'Ayo hitung. Ada berapa '+a.name+'?'}})}
+function showHome(){clearWormGame();speechSerial++;clearTimeout(duckTimer);duckMusic(false);clearMazeDrag();clearDrag();clearTimeout(matchTimer);stopAnimal();if('speechSynthesis'in window)speechSynthesis.cancel();$('game').classList.add('hidden');$('home').classList.remove('hidden');window.scrollTo(0,0)}
+function sessionStars(){return mode==='match'||mode==='worm'?10:questions.length;}
+function start(m){clearWormGame();clearMazeDrag();clearDrag();clearTimeout(matchTimer);mode=m;questions=makeQuestions(m);index=0;$('result-message').textContent=m==='match'?'Kamu berhasil mencocokkan 10 gambar dan mendapatkan 10 bintang!':m==='worm'?'Kamu berhasil menangkap 10 cacing dan mendapatkan 10 bintang!':'Kamu mendapatkan '+sessionStars()+' bintang!';$('result-stars').textContent=Array(sessionStars()).fill('⭐').join(' ');$('home').classList.add('hidden');$('game').classList.remove('hidden');$('result').classList.add('hidden');$('board').classList.remove('hidden');$('next').classList.add('hidden');render();window.scrollTo(0,0)}
+function render(){clearWormGame();clearMazeDrag();clearDrag();stopAnimal();let q=questions[index];answered=false;counted=new Set();$('question').textContent=q.prompt;$('round').textContent=(index+1)+' / '+(mode==='match'?10:questions.length);$('progress').innerHTML=Array.from({length:mode==='match'?10:questions.length},(_,i)=>'<div class="step '+(i<index?'done':i===index?'current':'')+'"></div>').join('');$('progress').setAttribute('aria-label','Soal '+(index+1)+' dari '+(mode==='match'?10:questions.length));$('feedback').textContent='';$('next').classList.add('hidden');$('hint').textContent=mode==='count'?'Sentuh hewan untuk mendengar suaranya, lalu hitung jumlahnya!':mode==='match'?'':'Pilih jawaban yang benar';let stage=$('stage');stage.replaceChildren();stage.removeAttribute?.('aria-label');stage.removeAttribute?.('role');stage.classList.remove('match-stage','path-stage','maze-stage','count-stage','worm-stage');stage.style.removeProperty('--animal-columns');$('board').classList.remove('fruit-board','path-board','worm-board');$('answers').classList.remove('fruit-answers','ten-fruits','path-answers','maze-controls');if(mode==='worm'){renderWorm(q,stage);say(q.speech);return;}if(mode==='path'){renderPath(q,stage);say(q.speech);return;}if(mode==='match'){renderMatch(q,stage);say(q.speech);return;}if(mode==='color'){let el=document.createElement('div');el.className='object';el.setAttribute('role','img');el.setAttribute('aria-label',q.fruit.name);if(q.fruit.art){el.classList.add(q.fruit.art);if(q.fruit.art==='purple-berries'||q.fruit.art==='blue-berries'){for(let i=0;i<3;i++){let berry=document.createElement('span');berry.className='berry';berry.setAttribute('aria-hidden','true');el.append(berry);}}}else{el.textContent=q.fruit.object;}stage.append(el)}else if(mode==='shape'){let el=document.createElement('div');el.className='bigshape '+q.correct.id;el.style.background=q.correct.hex;el.setAttribute('role','img');el.setAttribute('aria-label','Bentuk');stage.append(el)}else{stage.classList.add('count-stage');stage.style.setProperty('--animal-columns',String(Math.min(5,Number(q.correct.id))));for(let i=0;i<Number(q.correct.id);i++){let b=document.createElement('button');b.className='animal';b.dataset.move=q.animal.move;b.type='button';
 let face=document.createElement('span');face.className='animal-face';face.textContent=q.animal.icon;face.setAttribute('aria-hidden','true');
 let note=document.createElement('span');note.className='sound-pop';note.textContent='♪';note.setAttribute('aria-hidden','true');
 b.append(face,note);b.setAttribute('aria-label','Sentuh '+q.animal.name+' '+(i+1));
 b.addEventListener('click',()=>touchAnimal(b,q.animal,i));stage.append(b)}}
 $('answers').replaceChildren();for(let opt of q.options){let b=document.createElement('button');b.className='answer';b.dataset.answer=opt.id;b.setAttribute('aria-label',opt.name);if(mode==='color'){let sw=document.createElement('span');sw.className='swatch';sw.style.background=opt.hex;b.append(sw,document.createTextNode(opt.name))}else if(mode==='shape'){let sw=document.createElement('span');sw.className='shape-option '+opt.id;b.append(sw,document.createTextNode(opt.name))}else{let n=document.createElement('span');n.className='number';n.textContent=opt.name;b.append(n)}b.onclick=()=>choose(b,opt,q);$('answers').append(b)}say(q.speech)}
+
+const WORM_TARGET=10,WORM_VISIBLE_MS=850,WORM_HOLES=6;
+let wormGame=null;
+function wormIsActive(g){return wormGame===g&&mode==='worm'&&!answered;}
+function hideWorm(g){
+  if(g.active<0)return;
+  const b=g.holes[g.active];
+  b.classList.remove('has-worm');b.disabled=true;
+  b.setAttribute('aria-label','Lubang '+(g.active+1)+' kosong');
+  g.active=-1;
+}
+function stopWormTimer(g){if(g.timer!==null){clearTimeout(g.timer);g.timer=null;}}
+function clearWormGame(){
+  if(!wormGame)return;
+  const g=wormGame;wormGame=null;stopWormTimer(g);hideWorm(g);
+}
+function pauseWormGame(){if(wormGame){stopWormTimer(wormGame);hideWorm(wormGame);}}
+function resumeWormGame(){if(wormGame&&wormIsActive(wormGame)&&wormGame.timer===null)scheduleWorm(wormGame,500);}
+function wormTimer(g,delay,fn){
+  stopWormTimer(g);
+  const timer=setTimeout(()=>{if(g.timer!==timer)return;g.timer=null;if(wormIsActive(g)&&!document.hidden)fn();},delay);
+  g.timer=timer;
+}
+function scheduleWorm(g,delay=450+Math.floor(Math.random()*350)){
+  if(!wormIsActive(g)||document.hidden)return;
+  wormTimer(g,delay,()=>{
+    // Choose a random hole, different from the last one.
+    const choices=g.holes.map((_,i)=>i).filter(i=>i!==g.last);
+    const i=choices[Math.floor(Math.random()*choices.length)];
+    g.active=i;g.last=i;
+    const b=g.holes[i];b.disabled=false;b.classList.add('has-worm');
+    b.setAttribute('aria-label','Cacing di lubang '+(i+1)+', ketuk sekarang!');
+    wormTimer(g,WORM_VISIBLE_MS,()=>{hideWorm(g);scheduleWorm(g);});
+  });
+}
+function updateWormProgress(g){
+  $('round').textContent=g.caught+' / '+WORM_TARGET;
+  $('progress').innerHTML=Array.from({length:WORM_TARGET},(_,i)=>'<div class="step '+(i<g.caught?'done':i===g.caught?'current':'')+'"></div>').join('');
+  $('progress').setAttribute('aria-label',g.caught+' dari '+WORM_TARGET+' cacing tertangkap');
+}
+function catchWorm(g,i){
+  if(!wormIsActive(g)||g.active!==i||document.hidden)return;
+  stopWormTimer(g);hideWorm(g);
+  g.caught++;stars++;remember('kc-stars',String(stars));$('stars').textContent=stars;
+  updateWormProgress(g);tone();
+  if(g.caught===WORM_TARGET){
+    answered=true;clearWormGame();$('board').classList.add('hidden');$('result').classList.remove('hidden');
+    say('Hebat sekali! Kamu berhasil menangkap sepuluh cacing!');return;
+  }
+  $('feedback').textContent='⭐ Bagus! '+g.caught+' cacing tertangkap!';
+  scheduleWorm(g);
+}
+function renderWorm(q,stage){
+  const g={caught:0,active:-1,last:-1,timer:null,holes:[]};wormGame=g;
+  $('board').classList.add('worm-board');stage.classList.add('worm-stage');
+  stage.setAttribute('role','group');stage.setAttribute('aria-label','Enam lubang cacing');
+  $('hint').textContent='Ketuk cacing saat muncul. Tangkap 10 cacing!';
+  $('answers').replaceChildren();
+  for(let i=0;i<WORM_HOLES;i++){
+    const b=document.createElement('button');b.type='button';b.className='worm-hole';
+    b.disabled=true;b.setAttribute('aria-label','Lubang '+(i+1)+' kosong');
+    const worm=document.createElement('span');worm.className='worm-character';worm.setAttribute('aria-hidden','true');
+    b.append(worm);b.onclick=()=>catchWorm(g,i);stage.append(b);g.holes.push(b);
+  }
+  updateWormProgress(g);scheduleWorm(g,650);
+}
+
 let cancelMazeDrag=null;
 function clearMazeDrag(){if(cancelMazeDrag){cancelMazeDrag();cancelMazeDrag=null;}}
 function mazePoints(layout){
@@ -657,9 +747,9 @@ function renderMatch(q,stage){
   syncFruitSize();
 }
 function choose(b,opt,q){if(answered)return;stopAnimal();document.querySelectorAll('.answer').forEach(x=>x.classList.remove('wrong'));if(opt.id!==q.correct.id){b.classList.add('wrong');const message=mode==='path'?(opt.blocked?'Jalan terhalang, coba jalur lain!':'Tujuannya berbeda, coba lagi!'):'Tidak apa-apa, coba lagi!';$('feedback').textContent='🌱 '+message;say(message);return}answered=true;stars++;remember('kc-stars',String(stars));$('stars').textContent=stars;b.classList.add('correct');document.querySelectorAll('.answer').forEach(x=>x.disabled=true);$('feedback').textContent='⭐ Pintar! Benar!';$('next').textContent=index===questions.length-1?'Selesai':'Lanjut';$('next').classList.remove('hidden');document.querySelector('.step.current')?.classList.replace('current','done');tone();say(mode==='path'?'Pintar! '+q.puzzle.animalName+' sampai ke '+q.puzzle.goalName+'!':'Pintar! '+(mode==='count'?numberWords[Number(q.correct.id)]+' '+q.animal.name:q.correct.name)+'. Benar!')}
-$('next').onclick=()=>{if(mode==='match'||!answered)return;if(index<questions.length-1){index++;render()}else{stopAnimal();$('board').classList.add('hidden');$('result').classList.remove('hidden');tone();say('Hebat sekali! Kamu mendapatkan '+sessionStars()+' bintang!')}};$('back').onclick=showHome;$('resultHome').onclick=showHome;$('replay').onclick=()=>start(mode);$('sound').onclick=()=>{sound=!sound;remember('kc-sound',sound?'on':'off');refreshSound();if(!sound){speechSerial++;clearTimeout(duckTimer);duckMusic(false);stopAnimal();if('speechSynthesis'in window)speechSynthesis.cancel();}if(sound)say('Ayo bermain!')};$('speak').onclick=()=>{stopAnimal();const q=questions[index], spoken=(mode==='path'||mode==='match')?q.prompt:q.speech;if(!sound){sound=true;remember('kc-sound','on');refreshSound();}say(spoken)};document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(b.dataset.mode));$('stars').textContent=stars;refreshSound();refreshMusic();
+$('next').onclick=()=>{if(mode==='match'||mode==='worm'||!answered)return;if(index<questions.length-1){index++;render()}else{stopAnimal();$('board').classList.add('hidden');$('result').classList.remove('hidden');tone();say('Hebat sekali! Kamu mendapatkan '+sessionStars()+' bintang!')}};$('back').onclick=showHome;$('resultHome').onclick=showHome;$('replay').onclick=()=>start(mode);$('sound').onclick=()=>{sound=!sound;remember('kc-sound',sound?'on':'off');refreshSound();if(!sound){speechSerial++;clearTimeout(duckTimer);duckMusic(false);stopAnimal();if('speechSynthesis'in window)speechSynthesis.cancel();}if(sound)say('Ayo bermain!')};$('speak').onclick=()=>{stopAnimal();const q=questions[index], spoken=(mode==='path'||mode==='match')?q.prompt:q.speech;if(!sound){sound=true;remember('kc-sound','on');refreshSound();}say(spoken)};document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(b.dataset.mode));$('stars').textContent=stars;refreshSound();refreshMusic();
 $('music').onclick=toggleMusic;
-if(typeof document.addEventListener==='function'){document.addEventListener('click',startMusic);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(musicAudio)musicAudio.pause()}else startMusic()});}
+if(typeof document.addEventListener==='function'){document.addEventListener('click',startMusic);document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseWormGame();if(musicAudio)musicAudio.pause()}else{resumeWormGame();startMusic()}});}
 
 </script>
 </body></html>
